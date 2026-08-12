@@ -1,59 +1,35 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+Вот пошаговый план развертывания проекта на новом месте:Шаг 1. Перенос папки с проектомСкопируйте папку со склонированным проектом (animal-translator) в директорию Open Server. В версии 6.3.x по умолчанию проекты размещаются по пути:C:\OSPanel\home\В итоге путь до главной папки должен выглядеть так: C:\OSPanel\home\animal-translator.Шаг 2. Создание локального домена в OSP 6В Open Server 6 управление доменами вынесено в конфигурационные файлы.Перейдите в папку настроек доменов: C:\OSPanel\config\domains\.Создайте там новый текстовый файл и назовите его animal.local.ini (или любое другое имя вашего будущего локального сайта).Откройте его через Блокнот и вставьте конфигурацию, которая жестко указывает модулям OSP, что корнем сайта является папка public (это стандарт безопасности Laravel):ini[animal.local]
+public_dir = "{root_dir}\home\animal-translator\public"
+engine     = PHP-8.2 ; или PHP-8.3, в зависимости от того, какой модуль у вас включен
+Используйте код с осторожностью.Сохраните и закройте файл.Шаг 3. Запуск встроенной консоли OSPЧтобы установить зависимости Composer и Node.js, нужно использовать изолированное окружение Open Server, где уже прописаны все пути к правильным версиям PHP и NPM.Кликните правой кнопкой мыши по иконке Open Server в трее.Перейдите в меню «Инструменты» -> «Консоль» (или запустите файл C:\OSPanel\system\bin\osp.exe через командную строку).В открывшейся консоли перейдите в папку вашего проекта:bashcd home\animal-translator
+Используйте код с осторожностью.Шаг 4. Установка зависимостей и настройка .envНаходясь в этой встроенной консоли, выполните поочередно команды для развертывания бэкенда:bash# 1. Устанавливаем PHP-пакеты и SDK Gemini
+composer install
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# 2. Создаем файл конфигурации окружения из шаблона
+copy .env.example .env
 
-## About Laravel
+# 3. Генерируем уникальный ключ приложения Laravel
+php artisan key:generate
+Используйте код с осторожностью.Откройте созданный файл .env в корне проекта через любой редактор кода и укажите параметры вашей локальной базы данных Open Server и ИИ-ключ:envAPP_URL=http://animal.local
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=animal_db
+DB_USERNAME=root
+DB_PASSWORD=
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+GEMINI_API_KEY=ваш_реальный_ключ_gemini
+Используйте код с осторожностью.Шаг 5. Создание базы данных и миграцииЗайдите в вашу локальную СУБД (например, через PHPMyAdmin или HeidiSQL, доступные в Open Server).Создайте пустую базу данных с именем animal_db.Вернитесь в консоль Open Server и запустите создание таблиц для хранения логов переводов:bashphp artisan migrate
+Используйте код с осторожностью.Шаг 6. Сборка фронтенда (Alpine.js + Tailwind v4)Так как на новой машине проект запускается с нуля, а мы настроили компиляцию ассетов через Vite, выполните установку JS-пакетов в той же консоли. С флагами игнорирования движка это пройдет гладко:bash# Установка NodeJS пакетов
+npm install alpinejs @tailwindcss/vite tailwindcss --engine-strict=false --legacy-peer-deps --force
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+# Сборка готовых production-файлов фронтенда
+npm run build
+Используйте код с осторожностью.Примечание: Использование npm run build избавляет вас от необходимости постоянно держать открытым терминал с запущенным npm run dev на локальном компьютере.Шаг 7. Перезапуск Open ServerВыполните перезапуск модулей Open Server через графическое меню в трее (или введите в консоли osp restart).Откройте любой браузер и перейдите по адресу: http://animal.local.
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Для перевода использовались научные данные из открытых источников с анализом параметров с помощью ИИ Gemini-flash-3.5-lite/ИИ сам считает уверенность и выдает результат на основе:
+кошки - исследования вокализации кошек McComb (2009) о 'просящем мурлыканье' и Schötz (2019)
+собаки - труды Feddersen-Petersen по экспрессивному поведению собак и исследования лая Pongrácz (2005)
+коровы - исследования Green (2019) об индивидуальной вокализации коров и работы Padilla de la Torre (2014) об акустическом выражении эмоций у скота.
+также могут быть использованы другие исследования
